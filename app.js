@@ -16,7 +16,6 @@ const activeGasUrl = (APP_CONFIG.GAS_WEB_APP_URL || '').trim();
 // DOM References
 const headingEl = document.getElementById('gform-heading');
 const subtitleEl = document.getElementById('app-subtitle');
-const syncBadgeEl = document.getElementById('form-sync-badge');
 
 const parentForm = document.getElementById('parent-form');
 const studentSearchInput = document.getElementById('student-search');
@@ -178,11 +177,7 @@ async function loadStudents() {
   // Tampilkan data awal dulu agar auto-suggest langsung siap dipakai tanpa menunggu
   students = loadLocalFallback();
 
-  if (!activeGasUrl) {
-    syncBadgeEl.dataset.ready = 'false';
-    syncBadgeEl.textContent = 'Mode Demo Lokal';
-    return;
-  }
+  if (!activeGasUrl) return;
 
   try {
     const res = await fetch(activeGasUrl, { method: 'GET' });
@@ -191,12 +186,8 @@ async function loadStudents() {
     if (json.status === 'ok' && Array.isArray(json.data) && json.data.length > 0) {
       students = json.data.slice().sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
     }
-    syncBadgeEl.dataset.ready = 'true';
-    syncBadgeEl.textContent = 'Terhubung Google Sheet';
   } catch (err) {
     console.error(err);
-    syncBadgeEl.dataset.ready = 'true';
-    syncBadgeEl.textContent = 'Siap digunakan';
   }
 }
 

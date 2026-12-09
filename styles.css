@@ -172,42 +172,41 @@ code {
 }
 
 .gform-accent-bar {
-  block-size: 8px;
+  block-size: 6px;
   background: linear-gradient(90deg, #e11d48 0%, #f97316 45%, #0284c7 100%);
 }
 
 .gform-hero-content {
-  padding: 1.35rem 1.45rem 1.25rem;
+  padding: 0.9rem 1.15rem;
 }
 
 .hero-brand-row {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  margin-block-end: 0.85rem;
+  gap: 0.75rem;
 }
 
 .brand-icon {
   display: grid;
   place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border-radius: 0.85rem;
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  border-radius: 0.75rem;
   background: linear-gradient(135deg, #e11d48 0%, #0284c7 100%);
   color: #ffffff;
   flex-shrink: 0;
-  box-shadow: 0 6px 16px rgb(225 29 72 / 0.22);
+  box-shadow: 0 4px 12px rgb(225 29 72 / 0.2);
 }
 
 .hero-brand-row h1 {
-  font-size: clamp(1.25rem, 3.2vw, 1.55rem);
+  font-size: clamp(1.1rem, 3vw, 1.3rem);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .subtitle {
-  margin: 0.15rem 0 0;
-  font-size: 0.85rem;
+  margin: 0.1rem 0 0;
+  font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
@@ -650,12 +649,12 @@ code {
     align-items: stretch;
   }
 
-  .gform-card {
-    padding: 1.15rem;
+  .gform-card:not(.gform-hero) {
+    padding: 1.1rem;
   }
 
   .gform-hero-content {
-    padding: 1.15rem;
+    padding: 0.85rem 1rem;
   }
 }
 

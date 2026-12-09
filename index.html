@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Portal pendataan nomor HP siswa Kelas 6 A dan 6 B khusus kartu Simpati atau by.U terhubung dengan Google Sheets.">
+  <title>Pendataan No. HP Siswa — Simpati / by.U</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Langsung ke daftar siswa</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 id="app-title">Pendataan No. HP Siswa</h1>
+          <p id="app-subtitle" class="subtitle">Kelas 6 A &amp; 6 B • Khusus Kartu Simpati / by.U</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="connection-btn" class="status-pill" aria-label="Pengaturan koneksi Google Apps Script">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="connection-label">Mode Demo Lokal</span>
+        </button>
+        <button type="button" id="refresh-btn" class="btn btn-ghost" aria-label="Muat ulang data dari server">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+          <span>Sinkron</span>
+        </button>
+        <button type="button" id="export-btn" class="btn btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Unduh CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content">
+    <!-- Banner ketentuan kartu Simpati / by.U -->
+    <section class="notice-banner" aria-label="Ketentuan Nomor HP">
+      <div class="notice-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+      </div>
+      <div class="notice-body">
+        <strong>Ketentuan Pengisian:</strong>
+        Nomor HP yang diinput <strong>wajib menggunakan kartu Telkomsel (Simpati atau by.U)</strong> yang masih aktif. Cari nama siswa pada daftar di bawah, lalu klik tombol <strong>Input No. HP</strong>.
+      </div>
+      <div class="provider-chips" aria-hidden="true">
+        <span class="badge badge-simpati">Simpati</span>
+        <span class="badge badge-byu">by.U</span>
+      </div>
+    </section>
+
+    <!-- Ringkasan Statistik -->
+    <section class="stats-grid" aria-label="Ringkasan progres pengisian">
+      <article class="stat-card">
+        <span class="stat-label">Total Siswa</span>
+        <strong id="stat-total" class="stat-value">30</strong>
+        <span class="stat-meta">Kelas 6 A &amp; 6 B</span>
+      </article>
+      <article class="stat-card stat-success">
+        <span class="stat-label">Sudah Input</span>
+        <strong id="stat-filled" class="stat-value">0</strong>
+        <div class="progress-wrap">
+          <progress id="stat-progress" value="0" max="30" aria-label="Persentase siswa yang sudah mengisi No. HP"></progress>
+          <span id="stat-percent" class="stat-meta">0%</span>
+        </div>
+      </article>
+      <article class="stat-card stat-pending">
+        <span class="stat-label">Belum Input</span>
+        <strong id="stat-empty" class="stat-value">30</strong>
+        <span class="stat-meta">Perlu dilengkapi</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Rincian Kartu</span>
+        <div class="provider-breakdown">
+          <span class="badge badge-simpati">Simpati: <strong id="stat-simpati">0</strong></span>
+          <span class="badge badge-byu">by.U: <strong id="stat-byu">0</strong></span>
+        </div>
+        <span class="stat-meta">Khusus Telkomsel</span>
+      </article>
+    </section>
+
+    <!-- Pencarian & Filter -->
+    <section class="controls-card" aria-label="Pencarian dan filter siswa">
+      <search>
+        <form id="filter-form" class="filter-form" role="search">
+          <div class="search-field">
+            <label for="search-input">Cari Siswa</label>
+            <div class="input-with-icon">
+              <svg class="field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="search"
+                id="search-input"
+                name="q"
+                placeholder="Ketik nama siswa, NISN, NIPD, nama ibu, atau no. HP..."
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                enterkeyhint="search"
+              >
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-kelas">Kelas</label>
+            <select id="filter-kelas" name="kelas">
+              <option value="all">Semua Kelas</option>
+              <option value="Kelas 6 A">Kelas 6 A</option>
+              <option value="Kelas 6 B">Kelas 6 B</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-status">Status</label>
+            <select id="filter-status" name="status">
+              <option value="all">Semua Status</option>
+              <option value="empty">Belum Input</option>
+              <option value="filled">Sudah Input</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-provider">Kartu</label>
+            <select id="filter-provider" name="provider">
+              <option value="all">Semua Kartu</option>
+              <option value="Simpati">Simpati</option>
+              <option value="by.U">by.U</option>
+            </select>
+          </div>
+
+          <div class="filter-actions">
+            <button type="button" id="reset-filter-btn" class="btn btn-ghost">Reset</button>
+          </div>
+        </form>
+      </search>
+
+      <div class="results-meta">
+        <p id="results-count" role="status" aria-live="polite">Menampilkan 30 dari 30 siswa</p>
+      </div>
+    </section>
+
+    <!-- Tabel Responsif Data Siswa -->
+    <section class="table-section" aria-label="Daftar siswa">
+      <div tabindex="0" role="region" aria-labelledby="table-caption" class="table-wrapper">
+        <table id="students-table">
+          <caption id="table-caption" class="visually-hidden">Daftar Siswa Kelas 6 A dan 6 B beserta status pengisian nomor HP Simpati atau by.U</caption>
+          <thead>
+            <tr>
+              <th scope="col">No</th>
+              <th scope="col">Nama Siswa</th>
+              <th scope="col">Kelas</th>
+              <th scope="col">NISN / NIPD</th>
+              <th scope="col">Nama Ibu</th>
+              <th scope="col">No. HP (Simpati / by.U)</th>
+              <th scope="col">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody">
+            <!-- Diisi dinamis oleh app.js -->
+          </tbody>
+        </table>
+      </div>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p><strong>Data siswa tidak ditemukan.</strong></p>
+        <p>Coba ubah kata kunci pencarian atau reset filter yang aktif.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Portal Pendataan No. HP Siswa • Database Google Sheets via Google Apps Script • Hosted on Vercel</p>
+    </div>
+  </footer>
+
+  <!-- Modal Dialog Input / Ubah No. HP (Native <dialog> + closedby="any") -->
+  <dialog id="phone-dialog" closedby="any" aria-labelledby="phone-dialog-title">
+    <div class="dialog-header">
+      <div>
+        <h1 id="phone-dialog-title" class="dialog-title">Input No. HP Siswa</h1>
+        <p class="dialog-subtitle">Pastikan nama siswa dan nama ibu sudah sesuai.</p>
+      </div>
+      <button type="button" id="close-phone-dialog" class="icon-button" aria-label="Tutup jendela input">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="student-summary" id="dialog-student-summary">
+      <div class="summary-main">
+        <strong id="modal-student-name">-</strong>
+        <span id="modal-student-kelas" class="badge badge-kelas">-</span>
+      </div>
+      <dl class="summary-meta">
+        <div>
+          <dt>NISN</dt>
+          <dd id="modal-student-nisn">-</dd>
+        </div>
+        <div>
+          <dt>NIPD</dt>
+          <dd id="modal-student-nipd">-</dd>
+        </div>
+        <div>
+          <dt>Nama Ibu</dt>
+          <dd id="modal-student-ibu">-</dd>
+        </div>
+      </dl>
+    </div>
+
+    <form id="phone-form" class="modal-form" method="POST" novalidate>
+      <input type="hidden" id="input-nisn" name="nisn">
+
+      <div class="form-field">
+        <label for="input-phone">Nomor HP Aktif <span class="req" aria-hidden="true">*</span></label>
+        <span id="phone-hint" class="field-hint">
+          Khusus kartu <strong>Simpati / by.U</strong>. Diawali <code>08</code>, panjang 10–14 digit angka (contoh: <code>081234567890</code> atau <code>085156789012</code>).
+        </span>
+        <input
+          type="tel"
+          id="input-phone"
+          name="noHp"
+          inputmode="tel"
+          autocomplete="tel-national"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
+          placeholder="08xxxxxxxxxx"
+          pattern="08[0-9]{8,12}"
+          minlength="10"
+          maxlength="14"
+          required
+          aria-describedby="phone-hint"
+          data-error="phone-error"
+        >
+        <div id="phone-error" class="error-msg">
+          <span role="img" aria-label="Error">⚠️</span> Masukkan nomor HP valid yang diawali 08 (10–14 digit angka tanpa spasi).
+        </div>
+        <div id="prefix-tip" class="prefix-tip" aria-live="polite" hidden></div>
+      </div>
+
+      <fieldset class="provider-fieldset">
+        <legend>Jenis Kartu / Provider <span class="req" aria-hidden="true">*</span></legend>
+        <span id="provider-hint" class="field-hint">Pilih keterangan kartu yang digunakan pada nomor HP di atas.</span>
+        <div class="provider-options">
+          <label class="provider-card provider-card-simpati" for="provider-simpati">
+            <input
+              type="radio"
+              id="provider-simpati"
+              name="provider"
+              value="Simpati"
+              required
+              data-error="provider-error"
+            >
+            <span class="provider-card-content">
+              <span class="provider-card-title">Simpati</span>
+              <span class="provider-card-desc">Telkomsel Prabayar / Simpati (0812, 0813, 0821, 0822, 0852, 0853)</span>
+            </span>
+          </label>
+
+          <label class="provider-card provider-card-byu" for="provider-byu">
+            <input
+              type="radio"
+              id="provider-byu"
+              name="provider"
+              value="by.U"
+              required
+              data-error="provider-error"
+            >
+            <span class="provider-card-content">
+              <span class="provider-card-title">by.U</span>
+              <span class="provider-card-desc">Telkomsel Digital by.U (umumnya awalan 0851)</span>
+            </span>
+          </label>
+        </div>
+        <div id="provider-error" class="error-msg">
+          <span role="img" aria-label="Error">⚠️</span> Pilih salah satu keterangan kartu: Simpati atau by.U.
+        </div>
+      </fieldset>
+
+      <div class="form-field">
+        <label for="input-note">Catatan Pemilik Nomor <span class="optional-tag">(Opsional)</span></label>
+        <span id="note-hint" class="field-hint">Misalnya: Milik Ibu, Milik Ayah, atau Milik Siswa sendiri.</span>
+        <input
+          type="text"
+          id="input-note"
+          name="catatan"
+          maxlength="120"
+          placeholder="Contoh: Milik Ibu / WhatsApp Aktif"
+          enterkeyhint="done"
+          aria-describedby="note-hint"
+        >
+      </div>
+
+      <div id="form-server-error" class="server-error" role="alert" hidden></div>
+
+      <div class="dialog-actions">
+        <button type="button" id="cancel-phone-btn" class="btn btn-ghost">Batal</button>
+        <button type="submit" id="save-phone-btn" class="btn btn-primary">Simpan No. HP</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal Dialog Pengaturan URL GAS (Untuk Admin / Guru) -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
+    <div class="dialog-header">
+      <div>
+        <h1 id="settings-dialog-title" class="dialog-title">Koneksi Google Apps Script</h1>
+        <p class="dialog-subtitle">Hubungkan aplikasi ini dengan Google Sheet Anda.</p>
+      </div>
+      <button type="button" id="close-settings-dialog" class="icon-button" aria-label="Tutup pengaturan koneksi">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <form id="settings-form" class="modal-form" novalidate>
+      <div class="form-field">
+        <label for="input-gas-url">URL Web App Google Apps Script</label>
+        <span id="gas-url-hint" class="field-hint">
+          Salin URL dari menu <strong>Deploy &gt; New deployment &gt; Web app</strong> (berakhiran <code>/exec</code>). Kosongkan untuk memakai Mode Demo Lokal.
+        </span>
+        <input
+          type="url"
+          id="input-gas-url"
+          name="gasUrl"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-describedby="gas-url-hint"
+          data-error="gas-url-error"
+        >
+        <div id="gas-url-error" class="error-msg">
+          <span role="img" aria-label="Error">⚠️</span> Masukkan URL valid yang diawali https://
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" id="clear-gas-btn" class="btn btn-ghost">Mode Demo</button>
+        <button type="submit" class="btn btn-primary">Simpan &amp; Hubungkan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

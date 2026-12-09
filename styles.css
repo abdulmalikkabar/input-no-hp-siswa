@@ -147,15 +147,210 @@ code {
 
 /* Google Form Shell */
 .gform-shell,
-.gform-stack {
+.wizard-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.wizard-form[hidden],
+.wizard-step[hidden],
+.gform-success[hidden] {
+  display: none;
+}
+
+/* Progress Bar inside Header */
+.wizard-progress {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.wizard-progress[hidden] {
+  display: none;
+}
+
+.progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.step-indicator-text {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.step-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step-dots li {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: inline-size 0.2s ease, background-color 0.2s ease;
+}
+
+.step-dots li.is-done {
+  background: var(--success-fg);
+}
+
+.step-dots li.is-active {
+  inline-size: 1.35rem;
+  background: var(--brand-accent);
+}
+
+.wizard-progress progress {
+  inline-size: 100%;
+  block-size: 0.35rem;
+  border-radius: 999px;
+  overflow: hidden;
+  accent-color: var(--brand-accent);
+}
+
+/* Slide Step Card & Animations */
+.wizard-step {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.gform-stack[hidden],
-.gform-success[hidden] {
-  display: none;
+@media (prefers-reduced-motion: no-preference) {
+  .wizard-step[data-anim="next"] {
+    animation: slideInNext 0.24s ease-out;
+  }
+
+  .wizard-step[data-anim="prev"] {
+    animation: slideInPrev 0.24s ease-out;
+  }
+}
+
+@keyframes slideInNext {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.step-heading {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.step-heading:focus {
+  outline: none;
+}
+
+/* Compact Selected Student Strip on Slide 2 & 3 */
+.selected-strip {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.selected-strip-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.selected-strip-top strong {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.selected-strip-sub {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.selected-strip-phone {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+/* Quick Chips on Slide 3 */
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-block: 0.15rem 0.35rem;
+}
+
+.chip-btn {
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.chip-btn:hover {
+  border-color: var(--brand-accent);
+  background: #fff1f2;
+}
+
+.chip-btn[aria-pressed="true"] {
+  border-color: var(--brand-accent);
+  background: var(--brand-accent);
+  color: #ffffff;
+}
+
+/* Slide Navigation Actions */
+.step-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-start: 0.25rem;
+}
+
+.step-actions-end {
+  justify-content: flex-end;
+}
+
+.step-actions .btn {
+  min-block-size: 48px;
 }
 
 .gform-card {
@@ -335,8 +530,8 @@ code {
   flex-shrink: 0;
 }
 
-.gform-stack input[type="tel"],
-.gform-stack input[type="text"] {
+.wizard-form input[type="tel"],
+.wizard-form input[type="text"] {
   font: inherit;
   font-size: max(1rem, 1em);
   min-block-size: 48px;
@@ -349,8 +544,8 @@ code {
 }
 
 @media (pointer: coarse) {
-  .gform-stack input[type="tel"],
-  .gform-stack input[type="text"] {
+  .wizard-form input[type="tel"],
+  .wizard-form input[type="text"] {
     min-block-size: 52px;
   }
 }
@@ -463,12 +658,12 @@ code {
 }
 
 /* Validation states: :user-invalid with :is() fallback */
-.gform-stack :is(:user-invalid, .user-invalid-fallback) {
+.wizard-form :is(:user-invalid, .user-invalid-fallback) {
   border-color: var(--danger-fg);
   background-color: var(--danger-bg);
 }
 
-.gform-stack :is(:user-valid, .user-valid-fallback) {
+.wizard-form :is(:user-valid, .user-valid-fallback) {
   border-color: var(--success-fg);
 }
 
@@ -480,7 +675,7 @@ code {
   margin-block-start: 0.25rem;
 }
 
-.gform-stack :is(:user-invalid, .user-invalid-fallback) + .error-msg {
+.wizard-form :is(:user-invalid, .user-invalid-fallback) + .error-msg {
   display: block;
 }
 

@@ -15,7 +15,7 @@
 
   <main id="main-content" class="container main-content">
     <section class="gform-shell" aria-labelledby="gform-heading">
-      <!-- Kartu Header Formulir (Ringkas) -->
+      <!-- Kartu Header Ringkas + Progres Slide -->
       <header class="gform-card gform-hero">
         <div class="gform-accent-bar" aria-hidden="true"></div>
         <div class="gform-hero-content">
@@ -26,24 +26,41 @@
                 <line x1="12" y1="18" x2="12.01" y2="18"></line>
               </svg>
             </div>
-            <div>
+            <div class="hero-title-wrap">
               <h1 id="gform-heading">Pendataan No. HP Siswa</h1>
               <p id="app-subtitle" class="subtitle">Kelas 6 A &amp; 6 B • Khusus Kartu Simpati / by.U</p>
             </div>
           </div>
+
+          <!-- Indikator Progres 3 Langkah -->
+          <nav id="wizard-progress-nav" class="wizard-progress" aria-label="Progres pengisian">
+            <div class="progress-top">
+              <span id="step-indicator-text" class="step-indicator-text">Langkah 1 dari 3</span>
+              <ol class="step-dots" aria-hidden="true">
+                <li data-step-dot="1" class="is-active"></li>
+                <li data-step-dot="2"></li>
+                <li data-step-dot="3"></li>
+              </ol>
+            </div>
+            <progress id="wizard-progress-bar" value="1" max="3" aria-label="Progres langkah pengisian"></progress>
+          </nav>
         </div>
       </header>
 
-      <!-- Formulir Utama (Ultra Simpel) -->
-      <form id="parent-form" class="gform-stack" method="POST" novalidate aria-labelledby="gform-heading">
-        <!-- 1. Cari & Pilih Nama Siswa (Auto-Suggest) -->
-        <div class="gform-card">
+      <!-- Formulir Sistem Slide 3 Langkah -->
+      <form id="parent-form" class="wizard-form" method="POST" novalidate aria-labelledby="gform-heading">
+        <input type="hidden" id="selected-nisn" name="nisn">
+
+        <!-- SLIDE 1: Cari & Pilih Nama Siswa -->
+        <section id="step-1" class="gform-card wizard-step" data-step="1" aria-labelledby="step-1-title">
+          <h2 id="step-1-title" class="step-heading" tabindex="-1">1. Cari Nama Siswa</h2>
+
           <div class="form-field">
             <label for="student-search">
               Nama Siswa <span class="req" aria-hidden="true">*</span>
             </label>
             <span id="student-search-hint" class="field-hint">
-              Ketik nama siswa lalu pilih dari daftar saran yang muncul.
+              Ketik beberapa huruf nama siswa, lalu ketuk nama pada daftar saran.
             </span>
 
             <div class="combobox-wrap">
@@ -81,102 +98,129 @@
               <ul id="student-suggestions" class="suggestions-list" role="listbox" aria-label="Saran nama siswa" hidden></ul>
             </div>
 
-            <input type="hidden" id="selected-nisn" name="nisn">
-
             <div id="student-error" class="error-msg">
               <span role="img" aria-label="Error">⚠️</span> Silakan pilih nama siswa dari daftar saran yang muncul.
             </div>
           </div>
 
-          <!-- Kartu Konfirmasi Siswa Terpilih -->
-          <div id="student-confirm" class="confirm-box" hidden>
-            <div class="confirm-box-head">
-              <strong id="confirm-name">-</strong>
-              <span id="confirm-kelas" class="badge badge-kelas">-</span>
+          <div id="step-1-actions" class="step-actions step-actions-end" hidden>
+            <button type="button" id="to-step-2-btn" class="btn btn-primary" enterkeyhint="next">
+              Lanjut →
+            </button>
+          </div>
+        </section>
+
+        <!-- SLIDE 2: Input Nomor HP (Ket: Simpati / by.U) -->
+        <section id="step-2" class="gform-card wizard-step" data-step="2" aria-labelledby="step-2-title" hidden>
+          <div class="selected-strip" aria-label="Siswa terpilih">
+            <div class="selected-strip-top">
+              <strong id="strip-name">-</strong>
+              <span id="strip-kelas" class="badge badge-kelas">-</span>
             </div>
-            <dl class="summary-meta">
-              <div>
-                <dt>Nama Ibu</dt>
-                <dd id="confirm-ibu">-</dd>
-              </div>
-              <div>
-                <dt>NISN</dt>
-                <dd id="confirm-nisn" class="mono-text">-</dd>
-              </div>
-            </dl>
+            <span id="strip-ibu" class="selected-strip-sub">Ibu: -</span>
             <p id="existing-status-note" class="existing-note" hidden></p>
           </div>
-        </div>
 
-        <!-- 2. Input Nomor HP (Ket: Simpati / by.U) -->
-        <div class="gform-card">
-          <div class="gform-inner-fields">
-            <div class="form-field">
-              <label for="pf-phone">
-                Nomor HP Aktif <span class="req" aria-hidden="true">*</span>
-              </label>
-              <div id="pf-phone-hint" class="phone-rule-box">
-                <span class="phone-rule-text">
-                  <strong>Keterangan:</strong> Nomor HP yang diinput wajib kartu <strong>Simpati / by.U</strong> (awali <code>08</code>, 10–14 digit angka).
-                </span>
-                <span class="phone-rule-badges" aria-hidden="true">
-                  <span class="badge badge-simpati">Simpati</span>
-                  <span class="badge badge-byu">by.U</span>
-                </span>
-              </div>
-              <input
-                type="tel"
-                id="pf-phone"
-                name="noHp"
-                inputmode="tel"
-                autocomplete="tel-national"
-                autocorrect="off"
-                autocapitalize="none"
-                spellcheck="false"
-                enterkeyhint="next"
-                placeholder="Contoh: 081234567890 atau 085156789012"
-                pattern="08[0-9]{8,12}"
-                minlength="10"
-                maxlength="14"
-                required
-                aria-describedby="pf-phone-hint"
-                data-error="pf-phone-error"
-              >
-              <div id="pf-phone-error" class="error-msg">
-                <span role="img" aria-label="Error">⚠️</span> Masukkan nomor HP valid yang diawali 08 (10–14 digit angka tanpa spasi).
-              </div>
-              <div id="pf-prefix-tip" class="prefix-tip" aria-live="polite" hidden></div>
-            </div>
+          <h2 id="step-2-title" class="step-heading" tabindex="-1">2. Masukkan Nomor HP Aktif</h2>
 
-            <div class="form-field">
-              <label for="pf-note">Catatan Pemilik Nomor <span class="optional-tag">(Opsional)</span></label>
-              <span id="pf-note-hint" class="field-hint">Misalnya: Milik Ibu, Milik Ayah, atau Milik Siswa.</span>
-              <input
-                type="text"
-                id="pf-note"
-                name="catatan"
-                maxlength="120"
-                placeholder="Contoh: Milik Ibu"
-                enterkeyhint="done"
-                aria-describedby="pf-note-hint"
-              >
+          <div class="form-field">
+            <label for="pf-phone">
+              Nomor HP <span class="req" aria-hidden="true">*</span>
+            </label>
+            <div id="pf-phone-hint" class="phone-rule-box">
+              <span class="phone-rule-text">
+                <strong>Keterangan:</strong> Wajib kartu <strong>Simpati / by.U</strong> (awali <code>08</code>, 10–14 digit).
+              </span>
+              <span class="phone-rule-badges" aria-hidden="true">
+                <span class="badge badge-simpati">Simpati</span>
+                <span class="badge badge-byu">by.U</span>
+              </span>
             </div>
+            <input
+              type="tel"
+              id="pf-phone"
+              name="noHp"
+              inputmode="tel"
+              autocomplete="tel-national"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="next"
+              placeholder="0812xxxxxxxx / 0851xxxxxxxx"
+              pattern="08[0-9]{8,12}"
+              minlength="10"
+              maxlength="14"
+              required
+              aria-describedby="pf-phone-hint"
+              data-error="pf-phone-error"
+            >
+            <div id="pf-phone-error" class="error-msg">
+              <span role="img" aria-label="Error">⚠️</span> Masukkan nomor HP valid yang diawali 08 (10–14 digit angka tanpa spasi).
+            </div>
+            <div id="pf-prefix-tip" class="prefix-tip" aria-live="polite" hidden></div>
           </div>
-        </div>
 
-        <div id="pf-server-error" class="server-error" role="alert" hidden></div>
+          <div class="step-actions">
+            <button type="button" id="back-to-1-btn" class="btn btn-ghost" enterkeyhint="previous">
+              ← Kembali
+            </button>
+            <button type="button" id="to-step-3-btn" class="btn btn-primary" enterkeyhint="next">
+              Lanjut →
+            </button>
+          </div>
+        </section>
 
-        <div class="gform-submit-bar">
-          <button type="submit" id="pf-submit-btn" class="btn btn-primary btn-lg">
-            Kirim No. HP
-          </button>
-          <button type="button" id="pf-reset-btn" class="btn btn-ghost">
-            Reset
-          </button>
-        </div>
+        <!-- SLIDE 3: Catatan Pemilik Nomor (Opsional) & Kirim -->
+        <section id="step-3" class="gform-card wizard-step" data-step="3" aria-labelledby="step-3-title" hidden>
+          <div class="selected-strip" aria-label="Ringkasan data">
+            <div class="selected-strip-top">
+              <strong id="review-name">-</strong>
+              <span id="review-kelas" class="badge badge-kelas">-</span>
+            </div>
+            <span id="review-phone" class="selected-strip-phone mono-text">-</span>
+          </div>
+
+          <h2 id="step-3-title" class="step-heading" tabindex="-1">3. Catatan Pemilik Nomor</h2>
+
+          <div class="form-field">
+            <label for="pf-note">
+              Pemilik Nomor <span class="optional-tag">(Opsional)</span>
+            </label>
+            <span id="pf-note-hint" class="field-hint">
+              Pilih cepat di bawah atau ketik catatan lain, boleh dikosongkan.
+            </span>
+
+            <div class="quick-chips" role="group" aria-label="Pilihan cepat pemilik nomor">
+              <button type="button" class="chip-btn" data-chip="Milik Ibu">Milik Ibu</button>
+              <button type="button" class="chip-btn" data-chip="Milik Ayah">Milik Ayah</button>
+              <button type="button" class="chip-btn" data-chip="Milik Siswa">Milik Siswa</button>
+            </div>
+
+            <input
+              type="text"
+              id="pf-note"
+              name="catatan"
+              maxlength="120"
+              placeholder="Contoh: Milik Ibu / WhatsApp Aktif"
+              enterkeyhint="done"
+              aria-describedby="pf-note-hint"
+            >
+          </div>
+
+          <div id="pf-server-error" class="server-error" role="alert" hidden></div>
+
+          <div class="step-actions">
+            <button type="button" id="back-to-2-btn" class="btn btn-ghost" enterkeyhint="previous">
+              ← Kembali
+            </button>
+            <button type="submit" id="pf-submit-btn" class="btn btn-primary btn-lg" enterkeyhint="done">
+              Kirim No. HP
+            </button>
+          </div>
+        </section>
       </form>
 
-      <!-- Halaman Sukses ala Google Form -->
+      <!-- Halaman Sukses -->
       <div id="pf-success-card" class="gform-card gform-success" hidden tabindex="-1">
         <div class="success-icon-circle" aria-hidden="true">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -201,6 +245,10 @@
             <div>
               <dt>Nomor HP</dt>
               <dd id="receipt-phone" class="mono-text">-</dd>
+            </div>
+            <div id="receipt-note-wrap" hidden>
+              <dt>Catatan</dt>
+              <dd id="receipt-note">-</dd>
             </div>
           </dl>
         </div>

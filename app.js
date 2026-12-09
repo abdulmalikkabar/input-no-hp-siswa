@@ -9,6 +9,7 @@ let students = [];
 let selectedStudent = null;
 let currentMatches = [];
 let activeOptionIndex = -1;
+let currentStep = 1;
 let toastTimer;
 
 const activeGasUrl = (APP_CONFIG.GAS_WEB_APP_URL || '').trim();
@@ -16,31 +17,53 @@ const activeGasUrl = (APP_CONFIG.GAS_WEB_APP_URL || '').trim();
 // DOM References
 const headingEl = document.getElementById('gform-heading');
 const subtitleEl = document.getElementById('app-subtitle');
+const progressNav = document.getElementById('wizard-progress-nav');
+const stepIndicatorText = document.getElementById('step-indicator-text');
+const progressBar = document.getElementById('wizard-progress-bar');
+const stepDots = document.querySelectorAll('[data-step-dot]');
 
 const parentForm = document.getElementById('parent-form');
+const stepSections = {
+  1: document.getElementById('step-1'),
+  2: document.getElementById('step-2'),
+  3: document.getElementById('step-3'),
+};
+
+// Slide 1
 const studentSearchInput = document.getElementById('student-search');
 const clearStudentBtn = document.getElementById('clear-student-btn');
 const suggestionsList = document.getElementById('student-suggestions');
 const selectedNisnInput = document.getElementById('selected-nisn');
+const step1Actions = document.getElementById('step-1-actions');
+const toStep2Btn = document.getElementById('to-step-2-btn');
 
-const confirmBox = document.getElementById('student-confirm');
-const confirmName = document.getElementById('confirm-name');
-const confirmKelas = document.getElementById('confirm-kelas');
-const confirmIbu = document.getElementById('confirm-ibu');
-const confirmNisn = document.getElementById('confirm-nisn');
+// Slide 2
+const stripName = document.getElementById('strip-name');
+const stripKelas = document.getElementById('strip-kelas');
+const stripIbu = document.getElementById('strip-ibu');
 const existingStatusNote = document.getElementById('existing-status-note');
-
 const phoneInput = document.getElementById('pf-phone');
 const prefixTipEl = document.getElementById('pf-prefix-tip');
+const backTo1Btn = document.getElementById('back-to-1-btn');
+const toStep3Btn = document.getElementById('to-step-3-btn');
+
+// Slide 3
+const reviewName = document.getElementById('review-name');
+const reviewKelas = document.getElementById('review-kelas');
+const reviewPhone = document.getElementById('review-phone');
+const quickChipBtns = document.querySelectorAll('.chip-btn');
 const noteInput = document.getElementById('pf-note');
 const serverErrorEl = document.getElementById('pf-server-error');
+const backTo2Btn = document.getElementById('back-to-2-btn');
 const submitBtn = document.getElementById('pf-submit-btn');
-const resetBtn = document.getElementById('pf-reset-btn');
 
+// Success Card
 const successCard = document.getElementById('pf-success-card');
 const receiptName = document.getElementById('receipt-name');
 const receiptKelas = document.getElementById('receipt-kelas');
 const receiptPhone = document.getElementById('receipt-phone');
+const receiptNoteWrap = document.getElementById('receipt-note-wrap');
+const receiptNote = document.getElementById('receipt-note');
 const inputAnotherBtn = document.getElementById('pf-input-another-btn');
 
 const toastEl = document.getElementById('toast');
@@ -174,9 +197,7 @@ function saveLocalDemo(nisn, patch) {
 }
 
 async function loadStudents() {
-  // Tampilkan data awal dulu agar auto-suggest langsung siap dipakai tanpa menunggu
   students = loadLocalFallback();
-
   if (!activeGasUrl) return;
 
   try {
@@ -264,7 +285,64 @@ function updatePrefixTip(phoneValue) {
 }
 
 /* ==========================================================================
-   Auto-Suggest Student Combobox
+   3-Step Slide Wizard Navigation
+   ========================================================================== */
+function updateProgressUI(step) {
+  progressNav.hidden = false;
+  stepIndicatorText.textContent = `Langkah ${step} dari 3`;
+  progressBar.value = step;
+
+  stepDots.forEach((dot) => {
+    const n = Number(dot.dataset.stepDot);
+    dot.classList.toggle('is-active', n === step);
+    dot.classList.toggle('is-done', n < step);
+    if (n === step) dot.setAttribute('aria-current', 'step');
+    else dot.removeAttribute('aria-current');
+  });
+}
+
+function goToStep(targetStep, direction = 'next') {
+  currentStep = targetStep;
+  updateProgressUI(targetStep);
+
+  for (const [stepNum, section] of Object.entries(stepSections)) {
+    const isTarget = Number(stepNum) === targetStep;
+    section.hidden = !isTarget;
+    if (isTarget) {
+      section.dataset.anim = direction;
+    } else {
+      delete section.dataset.anim;
+    }
+  }
+
+  if (targetStep === 1) {
+    step1Actions.hidden = !selectedStudent;
+    studentSearchInput.focus();
+  } else if (targetStep === 2) {
+    phoneInput.focus();
+  } else if (targetStep === 3) {
+    reviewName.textContent = selectedStudent ? selectedStudent.nama : '-';
+    reviewKelas.textContent = selectedStudent ? selectedStudent.kelas : '-';
+    reviewKelas.className = `badge ${selectedStudent?.kelas === 'Kelas 6 B' ? 'badge-kelas-b' : 'badge-kelas'}`;
+    reviewPhone.textContent = formatPhoneDisplay(normalizePhoneInput(phoneInput.value));
+    noteInput.focus();
+  }
+}
+
+function validatePhoneStepAndAdvance() {
+  phoneInput.value = normalizePhoneInput(phoneInput.value);
+  if (!phoneInput.checkValidity()) {
+    phoneInput.dispatchEvent(new Event('invalid', { cancelable: true }));
+    if (!supportsUserInvalid) phoneInput.classList.add('user-invalid-fallback');
+    phoneInput.focus();
+    return false;
+  }
+  goToStep(3, 'next');
+  return true;
+}
+
+/* ==========================================================================
+   Auto-Suggest Student Combobox (Slide 1)
    ========================================================================== */
 function openSuggestions(query) {
   const q = String(query || '').trim().toLowerCase();
@@ -313,9 +391,8 @@ function openSuggestions(query) {
       li.append(main, kelasBadge);
 
       li.addEventListener('mousedown', (e) => {
-        // Cegah blur input sebelum pilihan sempat diproses
         e.preventDefault();
-        selectStudent(student);
+        selectStudent(student, { autoAdvance: true });
       });
 
       frag.appendChild(li);
@@ -350,33 +427,34 @@ function highlightOption(index) {
   });
 }
 
-function selectStudent(student) {
+function selectStudent(student, { autoAdvance = true } = {}) {
   selectedStudent = student;
   selectedNisnInput.value = student.nisn;
   studentSearchInput.value = student.nama;
   studentSearchInput.setCustomValidity('');
   clearStudentBtn.hidden = false;
+  step1Actions.hidden = false;
   closeSuggestions();
 
-  confirmName.textContent = student.nama;
-  confirmKelas.textContent = student.kelas;
-  confirmKelas.className = `badge ${student.kelas === 'Kelas 6 B' ? 'badge-kelas-b' : 'badge-kelas'}`;
-  confirmIbu.textContent = student.namaIbu;
-  confirmNisn.textContent = student.nisn;
-  confirmBox.hidden = false;
+  stripName.textContent = student.nama;
+  stripKelas.textContent = student.kelas;
+  stripKelas.className = `badge ${student.kelas === 'Kelas 6 B' ? 'badge-kelas-b' : 'badge-kelas'}`;
+  stripIbu.textContent = `Ibu: ${student.namaIbu}`;
 
-  // Demi privasi, jangan tampilkan nomor HP lama di layar — cukup beri info status
   if (student.noHp && student.noHp.trim()) {
     existingStatusNote.hidden = false;
     existingStatusNote.textContent =
-      'Data nomor HP untuk siswa ini sudah pernah dikirim sebelumnya. Mengirim ulang akan memperbarui nomor di daftar.';
+      'Nomor HP untuk siswa ini sudah pernah dikirim. Mengirim ulang akan memperbarui data lama.';
   } else {
     existingStatusNote.hidden = true;
     existingStatusNote.textContent = '';
   }
 
   syncAria(studentSearchInput);
-  phoneInput.focus();
+
+  if (autoAdvance) {
+    goToStep(2, 'next');
+  }
 }
 
 function clearStudentSelection({ refocus = false } = {}) {
@@ -385,7 +463,7 @@ function clearStudentSelection({ refocus = false } = {}) {
   studentSearchInput.value = '';
   studentSearchInput.setCustomValidity('');
   clearStudentBtn.hidden = true;
-  confirmBox.hidden = true;
+  step1Actions.hidden = true;
   existingStatusNote.hidden = true;
   if (refocus) {
     studentSearchInput.focus();
@@ -393,7 +471,14 @@ function clearStudentSelection({ refocus = false } = {}) {
   }
 }
 
-function resetFormFull() {
+function syncQuickChips() {
+  const val = noteInput.value.trim();
+  quickChipBtns.forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.chip === val));
+  });
+}
+
+function resetWizardFull() {
   parentForm.reset();
   clearStudentSelection();
   closeSuggestions();
@@ -401,8 +486,10 @@ function resetFormFull() {
   prefixTipEl.textContent = '';
   serverErrorEl.hidden = true;
   serverErrorEl.textContent = '';
+  syncQuickChips();
   successCard.hidden = true;
   parentForm.hidden = false;
+  goToStep(1, 'prev');
 }
 
 /* ==========================================================================
@@ -422,6 +509,7 @@ function showToast(message, tone = 'info') {
    Event Listeners & Boot
    ========================================================================== */
 function bindEvents() {
+  // Slide 1: Auto-suggest
   studentSearchInput.addEventListener('focus', () => {
     if (!selectedStudent) {
       openSuggestions(studentSearchInput.value);
@@ -435,8 +523,7 @@ function bindEvents() {
     if (selectedStudent && val.trim().toLowerCase() !== selectedStudent.nama.toLowerCase()) {
       selectedStudent = null;
       selectedNisnInput.value = '';
-      confirmBox.hidden = true;
-      existingStatusNote.hidden = true;
+      step1Actions.hidden = true;
     }
 
     studentSearchInput.setCustomValidity('');
@@ -453,13 +540,16 @@ function bindEvents() {
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (!suggestionsList.hidden) highlightOption(activeOptionIndex - 1);
-    } else if (e.key === 'Enter' && !suggestionsList.hidden) {
-      if (activeOptionIndex >= 0 && currentMatches[activeOptionIndex]) {
-        e.preventDefault();
-        selectStudent(currentMatches[activeOptionIndex]);
-      } else if (currentMatches.length === 1) {
-        e.preventDefault();
-        selectStudent(currentMatches[0]);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!suggestionsList.hidden) {
+        if (activeOptionIndex >= 0 && currentMatches[activeOptionIndex]) {
+          selectStudent(currentMatches[activeOptionIndex], { autoAdvance: true });
+        } else if (currentMatches.length === 1) {
+          selectStudent(currentMatches[0], { autoAdvance: true });
+        }
+      } else if (selectedStudent) {
+        goToStep(2, 'next');
       }
     } else if (e.key === 'Escape') {
       closeSuggestions();
@@ -469,24 +559,15 @@ function bindEvents() {
   studentSearchInput.addEventListener('blur', () => {
     setTimeout(() => {
       closeSuggestions();
-      // Jika user mengetik nama persis tanpa klik saran, cocokkan otomatis
-      if (!selectedStudent && studentSearchInput.value.trim()) {
-        const exact = students.find(
-          (s) => s.nama.toLowerCase() === studentSearchInput.value.trim().toLowerCase()
-        );
-        if (exact) {
-          selectStudent(exact);
-        } else {
-          studentSearchInput.setCustomValidity('Silakan pilih nama siswa dari daftar saran.');
-          syncAria(studentSearchInput, true);
-        }
-      }
     }, 120);
   });
 
   clearStudentBtn.addEventListener('click', () => clearStudentSelection({ refocus: true }));
+  toStep2Btn.addEventListener('click', () => {
+    if (selectedStudent) goToStep(2, 'next');
+  });
 
-  // Phone input formatting & prefix tip
+  // Slide 2: Phone
   phoneInput.addEventListener('input', () => {
     phoneInput.setCustomValidity('');
     updatePrefixTip(phoneInput.value);
@@ -500,44 +581,54 @@ function bindEvents() {
     }
   });
 
-  resetBtn.addEventListener('click', () => {
-    resetFormFull();
-    studentSearchInput.focus();
+  phoneInput.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      validatePhoneStepAndAdvance();
+    }
   });
 
-  inputAnotherBtn.addEventListener('click', () => {
-    resetFormFull();
-    studentSearchInput.focus();
+  backTo1Btn.addEventListener('click', () => goToStep(1, 'prev'));
+  toStep3Btn.addEventListener('click', validatePhoneStepAndAdvance);
+
+  // Slide 3: Quick chips & Submit
+  quickChipBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.chip || '';
+      noteInput.value = noteInput.value.trim() === val ? '' : val;
+      syncQuickChips();
+    });
   });
+
+  noteInput.addEventListener('input', syncQuickChips);
+  backTo2Btn.addEventListener('click', () => goToStep(2, 'prev'));
+  inputAnotherBtn.addEventListener('click', resetWizardFull);
 
   parentForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     serverErrorEl.hidden = true;
     serverErrorEl.textContent = '';
 
-    // Pastikan nama siswa valid dari daftar saran
+    if (currentStep === 1) {
+      if (selectedStudent) goToStep(2, 'next');
+      return;
+    }
+
+    if (currentStep === 2) {
+      validatePhoneStepAndAdvance();
+      return;
+    }
+
     if (!selectedStudent) {
-      const exact = students.find(
-        (s) => s.nama.toLowerCase() === studentSearchInput.value.trim().toLowerCase()
-      );
-      if (exact) {
-        selectStudent(exact);
-      } else {
-        studentSearchInput.setCustomValidity('Silakan pilih nama siswa dari daftar saran.');
-      }
+      goToStep(1, 'prev');
+      return;
     }
 
     phoneInput.value = normalizePhoneInput(phoneInput.value);
-
-    if (!parentForm.checkValidity()) {
-      const firstInvalid = parentForm.querySelector(':invalid');
-      parentForm.querySelectorAll('input').forEach((el) => {
-        if (!el.validity.valid) {
-          el.dispatchEvent(new Event('invalid', { cancelable: true }));
-          if (!supportsUserInvalid) el.classList.add('user-invalid-fallback');
-        }
-      });
-      if (firstInvalid) firstInvalid.focus();
+    if (!phoneInput.checkValidity()) {
+      goToStep(2, 'prev');
+      phoneInput.dispatchEvent(new Event('invalid', { cancelable: true }));
       return;
     }
 
@@ -561,8 +652,15 @@ function bindEvents() {
       receiptName.textContent = student.nama;
       receiptKelas.textContent = student.kelas;
       receiptPhone.textContent = formatPhoneDisplay(noHp);
+      if (catatan) {
+        receiptNote.textContent = catatan;
+        receiptNoteWrap.hidden = false;
+      } else {
+        receiptNoteWrap.hidden = true;
+      }
 
       parentForm.hidden = true;
+      progressNav.hidden = true;
       successCard.hidden = false;
       successCard.focus();
       showToast('Nomor HP berhasil dikirim!', 'success');
@@ -582,6 +680,7 @@ function init() {
 
   initAriaValidationSync();
   bindEvents();
+  updateProgressUI(1);
   loadStudents();
 }
 

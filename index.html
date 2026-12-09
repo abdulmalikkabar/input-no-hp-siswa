@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Portal pendataan nomor HP siswa Kelas 6 A dan 6 B khusus kartu Simpati atau by.U terhubung dengan Google Sheets.">
-  <title>Pendataan No. HP Siswa — Simpati / by.U</title>
+  <meta name="description" content="Formulir pendataan mandiri nomor HP siswa Kelas 6 A dan 6 B khusus kartu Simpati atau by.U terhubung dengan Google Sheets.">
+  <title>Formulir Input No. HP Siswa — Simpati / by.U</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Langsung ke daftar siswa</a>
+  <a href="#main-content" class="skip-link">Langsung ke formulir</a>
 
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
             <line x1="12" y1="18" x2="12.01" y2="18"></line>
           </svg>
@@ -28,168 +28,431 @@
         </div>
       </div>
 
-      <div class="header-actions">
-        <button type="button" id="connection-btn" class="status-pill" aria-label="Pengaturan koneksi Google Apps Script">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span id="connection-label">Mode Demo Lokal</span>
+      <nav class="view-switcher" aria-label="Pilih tampilan">
+        <button type="button" id="tab-form-btn" class="tab-btn" aria-pressed="true">
+          Form Orang Tua
         </button>
-        <button type="button" id="refresh-btn" class="btn btn-ghost" aria-label="Muat ulang data dari server">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
-            <path d="M21 3v5h-5"></path>
-          </svg>
-          <span>Sinkron</span>
+        <button type="button" id="tab-rekap-btn" class="tab-btn" aria-pressed="false">
+          Rekap Guru
         </button>
-        <button type="button" id="export-btn" class="btn btn-secondary">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>Unduh CSV</span>
-        </button>
-      </div>
+      </nav>
     </div>
   </header>
 
   <main id="main-content" class="container main-content">
-    <!-- Banner ketentuan kartu Simpati / by.U -->
-    <section class="notice-banner" aria-label="Ketentuan Nomor HP">
-      <div class="notice-icon" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="16" x2="12" y2="12"></line>
-          <line x1="12" y1="8" x2="12.01" y2="8"></line>
-        </svg>
-      </div>
-      <div class="notice-body">
-        <strong>Ketentuan Pengisian:</strong>
-        Nomor HP yang diinput <strong>wajib menggunakan kartu Telkomsel (Simpati atau by.U)</strong> yang masih aktif. Cari nama siswa pada daftar di bawah, lalu klik tombol <strong>Input No. HP</strong>.
-      </div>
-      <div class="provider-chips" aria-hidden="true">
-        <span class="badge badge-simpati">Simpati</span>
-        <span class="badge badge-byu">by.U</span>
-      </div>
-    </section>
-
-    <!-- Ringkasan Statistik -->
-    <section class="stats-grid" aria-label="Ringkasan progres pengisian">
-      <article class="stat-card">
-        <span class="stat-label">Total Siswa</span>
-        <strong id="stat-total" class="stat-value">30</strong>
-        <span class="stat-meta">Kelas 6 A &amp; 6 B</span>
-      </article>
-      <article class="stat-card stat-success">
-        <span class="stat-label">Sudah Input</span>
-        <strong id="stat-filled" class="stat-value">0</strong>
-        <div class="progress-wrap">
-          <progress id="stat-progress" value="0" max="30" aria-label="Persentase siswa yang sudah mengisi No. HP"></progress>
-          <span id="stat-percent" class="stat-meta">0%</span>
+    <!-- ================================================================
+         TAMPILAN 1 (UTAMA): FORM INPUT MANDIRI ORANG TUA ALA GOOGLE FORM
+         ================================================================ -->
+    <section id="parent-form-view" class="gform-shell" aria-labelledby="gform-heading">
+      <!-- Kartu Header Formulir -->
+      <div class="gform-card gform-hero">
+        <div class="gform-accent-bar" aria-hidden="true"></div>
+        <div class="gform-hero-content">
+          <div class="gform-hero-top">
+            <span class="badge badge-simpati">Simpati</span>
+            <span class="badge badge-byu">by.U</span>
+            <span id="form-sync-badge" class="sync-mini-badge">Memuat data...</span>
+          </div>
+          <h2 id="gform-heading">Formulir Input No. HP Siswa</h2>
+          <p class="gform-intro">
+            Mohon Bapak/Ibu orang tua/wali siswa mengisi nomor HP aktif yang menggunakan kartu
+            <strong>Telkomsel (Simpati atau by.U)</strong>. Data akan otomatis tersimpan ke daftar kelas.
+          </p>
+          <p class="gform-req-note"><span class="req" aria-hidden="true">*</span> Menunjukkan kolom yang wajib diisi</p>
         </div>
-      </article>
-      <article class="stat-card stat-pending">
-        <span class="stat-label">Belum Input</span>
-        <strong id="stat-empty" class="stat-value">30</strong>
-        <span class="stat-meta">Perlu dilengkapi</span>
-      </article>
-      <article class="stat-card">
-        <span class="stat-label">Rincian Kartu</span>
-        <div class="provider-breakdown">
-          <span class="badge badge-simpati">Simpati: <strong id="stat-simpati">0</strong></span>
-          <span class="badge badge-byu">by.U: <strong id="stat-byu">0</strong></span>
-        </div>
-        <span class="stat-meta">Khusus Telkomsel</span>
-      </article>
-    </section>
+      </div>
 
-    <!-- Pencarian & Filter -->
-    <section class="controls-card" aria-label="Pencarian dan filter siswa">
-      <search>
-        <form id="filter-form" class="filter-form" role="search">
-          <div class="search-field">
-            <label for="search-input">Cari Siswa</label>
-            <div class="input-with-icon">
-              <svg class="field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input
-                type="search"
-                id="search-input"
-                name="q"
-                placeholder="Ketik nama siswa, NISN, NIPD, nama ibu, atau no. HP..."
-                autocorrect="off"
-                autocapitalize="none"
-                spellcheck="false"
-                enterkeyhint="search"
-              >
+      <!-- Formulir Utama -->
+      <form id="parent-form" class="gform-stack" method="POST" novalidate aria-labelledby="gform-heading">
+        <!-- Langkah 1: Pilih Kelas -->
+        <div class="gform-card">
+          <div class="step-header">
+            <span class="step-badge" aria-hidden="true">1</span>
+            <span class="step-label">Pilih Kelas Siswa</span>
+          </div>
+          <fieldset class="choice-fieldset">
+            <legend class="visually-hidden">Pilih Kelas Siswa</legend>
+            <span class="field-hint">Pilih kelas anak Bapak/Ibu terlebih dahulu agar daftar nama lebih mudah dicari.</span>
+            <div class="kelas-options">
+              <label class="choice-card" for="pf-kelas-6a">
+                <input
+                  type="radio"
+                  id="pf-kelas-6a"
+                  name="kelas"
+                  value="Kelas 6 A"
+                  required
+                  data-error="pf-kelas-error"
+                >
+                <span class="choice-card-body">
+                  <span class="choice-card-title">Kelas 6 A</span>
+                  <span class="choice-card-desc" id="count-6a-hint">16 siswa</span>
+                </span>
+              </label>
+
+              <label class="choice-card" for="pf-kelas-6b">
+                <input
+                  type="radio"
+                  id="pf-kelas-6b"
+                  name="kelas"
+                  value="Kelas 6 B"
+                  required
+                  data-error="pf-kelas-error"
+                >
+                <span class="choice-card-body">
+                  <span class="choice-card-title">Kelas 6 B</span>
+                  <span class="choice-card-desc" id="count-6b-hint">14 siswa</span>
+                </span>
+              </label>
+            </div>
+            <div id="pf-kelas-error" class="error-msg">
+              <span role="img" aria-label="Error">⚠️</span> Silakan pilih kelas terlebih dahulu (Kelas 6 A atau Kelas 6 B).
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- Langkah 2: Pilih Nama Siswa -->
+        <div class="gform-card">
+          <div class="step-header">
+            <span class="step-badge" aria-hidden="true">2</span>
+            <label for="pf-student-select" class="step-label">Pilih Nama Siswa <span class="req" aria-hidden="true">*</span></label>
+          </div>
+          <div class="form-field">
+            <span id="pf-student-hint" class="field-hint">Pilih nama siswa dari daftar di bawah ini.</span>
+            <select
+              id="pf-student-select"
+              name="nisn"
+              required
+              disabled
+              aria-describedby="pf-student-hint"
+              data-error="pf-student-error"
+            >
+              <option value="">-- Pilih Kelas Terlebih Dahulu --</option>
+            </select>
+            <div id="pf-student-error" class="error-msg">
+              <span role="img" aria-label="Error">⚠️</span> Silakan pilih nama siswa dari daftar.
             </div>
           </div>
 
-          <div class="filter-group">
-            <label for="filter-kelas">Kelas</label>
-            <select id="filter-kelas" name="kelas">
-              <option value="all">Semua Kelas</option>
-              <option value="Kelas 6 A">Kelas 6 A</option>
-              <option value="Kelas 6 B">Kelas 6 B</option>
-            </select>
+          <!-- Kartu Konfirmasi Identitas Siswa -->
+          <div id="pf-student-confirm" class="confirm-box" hidden>
+            <div class="confirm-box-head">
+              <strong>Konfirmasi Data Siswa</strong>
+              <span id="pf-existing-badge" class="badge badge-empty" hidden>Belum diisi</span>
+            </div>
+            <dl class="summary-meta">
+              <div>
+                <dt>Nama Siswa</dt>
+                <dd id="pf-confirm-name">-</dd>
+              </div>
+              <div>
+                <dt>Nama Ibu</dt>
+                <dd id="pf-confirm-ibu">-</dd>
+              </div>
+              <div>
+                <dt>NISN</dt>
+                <dd id="pf-confirm-nisn" class="mono-text">-</dd>
+              </div>
+            </dl>
+            <p id="pf-existing-note" class="existing-note" hidden></p>
+          </div>
+        </div>
+
+        <!-- Langkah 3: Input No. HP & Pilih Kartu Simpati / by.U -->
+        <div class="gform-card">
+          <div class="step-header">
+            <span class="step-badge" aria-hidden="true">3</span>
+            <span class="step-label">Nomor HP &amp; Jenis Kartu (Simpati / by.U)</span>
           </div>
 
-          <div class="filter-group">
-            <label for="filter-status">Status</label>
-            <select id="filter-status" name="status">
-              <option value="all">Semua Status</option>
-              <option value="empty">Belum Input</option>
-              <option value="filled">Sudah Input</option>
-            </select>
-          </div>
+          <div class="gform-inner-fields">
+            <div class="form-field">
+              <label for="pf-phone">Nomor HP Aktif <span class="req" aria-hidden="true">*</span></label>
+              <span id="pf-phone-hint" class="field-hint">
+                Khusus kartu <strong>Simpati / by.U</strong>. Awali dengan <code>08</code>, panjang 10–14 digit angka (contoh: <code>081234567890</code> atau <code>085156789012</code>).
+              </span>
+              <input
+                type="tel"
+                id="pf-phone"
+                name="noHp"
+                inputmode="tel"
+                autocomplete="tel-national"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                enterkeyhint="next"
+                placeholder="08xxxxxxxxxx"
+                pattern="08[0-9]{8,12}"
+                minlength="10"
+                maxlength="14"
+                required
+                aria-describedby="pf-phone-hint"
+                data-error="pf-phone-error"
+              >
+              <div id="pf-phone-error" class="error-msg">
+                <span role="img" aria-label="Error">⚠️</span> Masukkan nomor HP valid yang diawali 08 (10–14 digit angka tanpa spasi).
+              </div>
+              <div id="pf-prefix-tip" class="prefix-tip" aria-live="polite" hidden></div>
+            </div>
 
-          <div class="filter-group">
-            <label for="filter-provider">Kartu</label>
-            <select id="filter-provider" name="provider">
-              <option value="all">Semua Kartu</option>
-              <option value="Simpati">Simpati</option>
-              <option value="by.U">by.U</option>
-            </select>
-          </div>
+            <fieldset class="provider-fieldset">
+              <legend>Keterangan Kartu yang Diinput <span class="req" aria-hidden="true">*</span></legend>
+              <span class="field-hint">Pilih apakah nomor HP di atas menggunakan kartu Simpati atau by.U.</span>
+              <div class="provider-options">
+                <label class="provider-card provider-card-simpati" for="pf-provider-simpati">
+                  <input
+                    type="radio"
+                    id="pf-provider-simpati"
+                    name="provider"
+                    value="Simpati"
+                    required
+                    data-error="pf-provider-error"
+                  >
+                  <span class="provider-card-content">
+                    <span class="provider-card-title">Simpati</span>
+                    <span class="provider-card-desc">Telkomsel Prabayar / Simpati (0812, 0813, 0821, 0822, 0852, 0853)</span>
+                  </span>
+                </label>
 
-          <div class="filter-actions">
-            <button type="button" id="reset-filter-btn" class="btn btn-ghost">Reset</button>
-          </div>
-        </form>
-      </search>
+                <label class="provider-card provider-card-byu" for="pf-provider-byu">
+                  <input
+                    type="radio"
+                    id="pf-provider-byu"
+                    name="provider"
+                    value="by.U"
+                    required
+                    data-error="pf-provider-error"
+                  >
+                  <span class="provider-card-content">
+                    <span class="provider-card-title">by.U</span>
+                    <span class="provider-card-desc">Telkomsel Digital by.U (umumnya awalan 0851)</span>
+                  </span>
+                </label>
+              </div>
+              <div id="pf-provider-error" class="error-msg">
+                <span role="img" aria-label="Error">⚠️</span> Pilih salah satu keterangan kartu: Simpati atau by.U.
+              </div>
+            </fieldset>
 
-      <div class="results-meta">
-        <p id="results-count" role="status" aria-live="polite">Menampilkan 30 dari 30 siswa</p>
+            <div class="form-field">
+              <label for="pf-note">Catatan Pemilik Nomor <span class="optional-tag">(Opsional)</span></label>
+              <span id="pf-note-hint" class="field-hint">Misalnya: Milik Ibu, Milik Ayah, atau Milik Siswa sendiri.</span>
+              <input
+                type="text"
+                id="pf-note"
+                name="catatan"
+                maxlength="120"
+                placeholder="Contoh: Milik Ibu / WhatsApp Aktif"
+                enterkeyhint="done"
+                aria-describedby="pf-note-hint"
+              >
+            </div>
+          </div>
+        </div>
+
+        <div id="pf-server-error" class="server-error" role="alert" hidden></div>
+
+        <div class="gform-submit-bar">
+          <button type="submit" id="pf-submit-btn" class="btn btn-primary btn-lg">
+            Kirim Data No. HP
+          </button>
+          <button type="button" id="pf-reset-btn" class="btn btn-ghost">
+            Kosongkan Form
+          </button>
+        </div>
+      </form>
+
+      <!-- Halaman Sukses ala Google Form -->
+      <div id="pf-success-card" class="gform-card gform-success" hidden tabindex="-1">
+        <div class="success-icon-circle" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h2>Data Berhasil Dikirim!</h2>
+        <p class="gform-intro">
+          Terima kasih Bapak/Ibu. Nomor HP siswa telah tercatat di database sekolah.
+        </p>
+
+        <div class="success-receipt">
+          <dl class="summary-meta">
+            <div>
+              <dt>Nama Siswa</dt>
+              <dd id="receipt-name">-</dd>
+            </div>
+            <div>
+              <dt>Kelas</dt>
+              <dd id="receipt-kelas">-</dd>
+            </div>
+            <div>
+              <dt>Nomor HP</dt>
+              <dd id="receipt-phone" class="mono-text">-</dd>
+            </div>
+            <div>
+              <dt>Jenis Kartu</dt>
+              <dd id="receipt-provider">-</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="success-actions">
+          <button type="button" id="pf-input-another-btn" class="btn btn-primary">
+            Input Data Siswa Lain
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- Tabel Responsif Data Siswa -->
-    <section class="table-section" aria-label="Daftar siswa">
-      <div tabindex="0" role="region" aria-labelledby="table-caption" class="table-wrapper">
-        <table id="students-table">
-          <caption id="table-caption" class="visually-hidden">Daftar Siswa Kelas 6 A dan 6 B beserta status pengisian nomor HP Simpati atau by.U</caption>
-          <thead>
-            <tr>
-              <th scope="col">No</th>
-              <th scope="col">Nama Siswa</th>
-              <th scope="col">Kelas</th>
-              <th scope="col">NISN / NIPD</th>
-              <th scope="col">Nama Ibu</th>
-              <th scope="col">No. HP (Simpati / by.U)</th>
-              <th scope="col">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="students-tbody">
-            <!-- Diisi dinamis oleh app.js -->
-          </tbody>
-        </table>
+    <!-- ================================================================
+         TAMPILAN 2 (ADMIN / GURU): REKAP DATA, STATISTIK & EKSPOR CSV
+         ================================================================ -->
+    <section id="rekap-view" class="rekap-view" hidden aria-label="Rekap data siswa untuk guru">
+      <div class="rekap-toolbar">
+        <div>
+          <h2>Rekap Pengisian No. HP Siswa</h2>
+          <p class="subtitle">Pantau siswa yang sudah atau belum mengisi, ubah data, atau unduh CSV.</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="connection-btn" class="status-pill" aria-label="Pengaturan koneksi Google Apps Script">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connection-label">Mode Demo Lokal</span>
+          </button>
+          <button type="button" id="refresh-btn" class="btn btn-ghost" aria-label="Muat ulang data dari server">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+              <path d="M21 3v5h-5"></path>
+            </svg>
+            <span>Sinkron</span>
+          </button>
+          <button type="button" id="export-btn" class="btn btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Unduh CSV</span>
+          </button>
+        </div>
       </div>
 
-      <div id="empty-state" class="empty-state" hidden>
-        <p><strong>Data siswa tidak ditemukan.</strong></p>
-        <p>Coba ubah kata kunci pencarian atau reset filter yang aktif.</p>
-      </div>
+      <!-- Ringkasan Statistik -->
+      <section class="stats-grid" aria-label="Ringkasan progres pengisian">
+        <article class="stat-card">
+          <span class="stat-label">Total Siswa</span>
+          <strong id="stat-total" class="stat-value">30</strong>
+          <span class="stat-meta">Kelas 6 A &amp; 6 B</span>
+        </article>
+        <article class="stat-card stat-success">
+          <span class="stat-label">Sudah Input</span>
+          <strong id="stat-filled" class="stat-value">0</strong>
+          <div class="progress-wrap">
+            <progress id="stat-progress" value="0" max="30" aria-label="Persentase siswa yang sudah mengisi No. HP"></progress>
+            <span id="stat-percent" class="stat-meta">0%</span>
+          </div>
+        </article>
+        <article class="stat-card stat-pending">
+          <span class="stat-label">Belum Input</span>
+          <strong id="stat-empty" class="stat-value">30</strong>
+          <span class="stat-meta">Perlu dilengkapi</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Rincian Kartu</span>
+          <div class="provider-breakdown">
+            <span class="badge badge-simpati">Simpati: <strong id="stat-simpati">0</strong></span>
+            <span class="badge badge-byu">by.U: <strong id="stat-byu">0</strong></span>
+          </div>
+          <span class="stat-meta">Khusus Telkomsel</span>
+        </article>
+      </section>
+
+      <!-- Pencarian & Filter -->
+      <section class="controls-card" aria-label="Pencarian dan filter siswa">
+        <search>
+          <form id="filter-form" class="filter-form" role="search">
+            <div class="search-field">
+              <label for="search-input">Cari Siswa</label>
+              <div class="input-with-icon">
+                <svg class="field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="search"
+                  id="search-input"
+                  name="q"
+                  placeholder="Ketik nama siswa, NISN, NIPD, nama ibu, atau no. HP..."
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="search"
+                >
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label for="filter-kelas">Kelas</label>
+              <select id="filter-kelas" name="kelas">
+                <option value="all">Semua Kelas</option>
+                <option value="Kelas 6 A">Kelas 6 A</option>
+                <option value="Kelas 6 B">Kelas 6 B</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="filter-status">Status</label>
+              <select id="filter-status" name="status">
+                <option value="all">Semua Status</option>
+                <option value="empty">Belum Input</option>
+                <option value="filled">Sudah Input</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="filter-provider">Kartu</label>
+              <select id="filter-provider" name="provider">
+                <option value="all">Semua Kartu</option>
+                <option value="Simpati">Simpati</option>
+                <option value="by.U">by.U</option>
+              </select>
+            </div>
+
+            <div class="filter-actions">
+              <button type="button" id="reset-filter-btn" class="btn btn-ghost">Reset</button>
+            </div>
+          </form>
+        </search>
+
+        <div class="results-meta">
+          <p id="results-count" role="status" aria-live="polite">Menampilkan 30 dari 30 siswa</p>
+        </div>
+      </section>
+
+      <!-- Tabel Responsif Data Siswa -->
+      <section class="table-section" aria-label="Daftar siswa">
+        <div tabindex="0" role="region" aria-labelledby="table-caption" class="table-wrapper">
+          <table id="students-table">
+            <caption id="table-caption" class="visually-hidden">Daftar Siswa Kelas 6 A dan 6 B beserta status pengisian nomor HP Simpati atau by.U</caption>
+            <thead>
+              <tr>
+                <th scope="col">No</th>
+                <th scope="col">Nama Siswa</th>
+                <th scope="col">Kelas</th>
+                <th scope="col">NISN / NIPD</th>
+                <th scope="col">Nama Ibu</th>
+                <th scope="col">No. HP (Simpati / by.U)</th>
+                <th scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody">
+              <!-- Diisi dinamis oleh app.js -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <p><strong>Data siswa tidak ditemukan.</strong></p>
+          <p>Coba ubah kata kunci pencarian atau reset filter yang aktif.</p>
+        </div>
+      </section>
     </section>
   </main>
 
@@ -199,7 +462,7 @@
     </div>
   </footer>
 
-  <!-- Modal Dialog Input / Ubah No. HP (Native <dialog> + closedby="any") -->
+  <!-- Modal Dialog Input / Ubah No. HP dari Rekap Guru (Native <dialog> + closedby="any") -->
   <dialog id="phone-dialog" closedby="any" aria-labelledby="phone-dialog-title">
     <div class="dialog-header">
       <div>

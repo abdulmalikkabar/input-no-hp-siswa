@@ -9,12 +9,49 @@ const BYU_PREFIXES = ['0851'];
 
 let students = [];
 let activeGasUrl = '';
-let userPickedProviderManually = false;
+let modalPickedProviderManually = false;
+let pfPickedProviderManually = false;
 let toastTimer;
 
-// DOM References
+// Header & View Switcher
 const appTitleEl = document.getElementById('app-title');
 const appSubtitleEl = document.getElementById('app-subtitle');
+const tabFormBtn = document.getElementById('tab-form-btn');
+const tabRekapBtn = document.getElementById('tab-rekap-btn');
+const parentFormView = document.getElementById('parent-form-view');
+const rekapView = document.getElementById('rekap-view');
+
+// Parent Form (Google Form Style) References
+const formSyncBadge = document.getElementById('form-sync-badge');
+const parentForm = document.getElementById('parent-form');
+const pfKelas6A = document.getElementById('pf-kelas-6a');
+const pfKelas6B = document.getElementById('pf-kelas-6b');
+const count6aHint = document.getElementById('count-6a-hint');
+const count6bHint = document.getElementById('count-6b-hint');
+const pfStudentSelect = document.getElementById('pf-student-select');
+const pfStudentConfirm = document.getElementById('pf-student-confirm');
+const pfConfirmName = document.getElementById('pf-confirm-name');
+const pfConfirmIbu = document.getElementById('pf-confirm-ibu');
+const pfConfirmNisn = document.getElementById('pf-confirm-nisn');
+const pfExistingBadge = document.getElementById('pf-existing-badge');
+const pfExistingNote = document.getElementById('pf-existing-note');
+const pfPhone = document.getElementById('pf-phone');
+const pfPrefixTip = document.getElementById('pf-prefix-tip');
+const pfProviderSimpati = document.getElementById('pf-provider-simpati');
+const pfProviderByu = document.getElementById('pf-provider-byu');
+const pfNote = document.getElementById('pf-note');
+const pfServerError = document.getElementById('pf-server-error');
+const pfSubmitBtn = document.getElementById('pf-submit-btn');
+const pfResetBtn = document.getElementById('pf-reset-btn');
+
+const pfSuccessCard = document.getElementById('pf-success-card');
+const receiptName = document.getElementById('receipt-name');
+const receiptKelas = document.getElementById('receipt-kelas');
+const receiptPhone = document.getElementById('receipt-phone');
+const receiptProvider = document.getElementById('receipt-provider');
+const pfInputAnotherBtn = document.getElementById('pf-input-another-btn');
+
+// Rekap Guru References
 const connectionBtn = document.getElementById('connection-btn');
 const connectionLabel = document.getElementById('connection-label');
 const refreshBtn = document.getElementById('refresh-btn');
@@ -39,6 +76,7 @@ const resultsCountEl = document.getElementById('results-count');
 const tbody = document.getElementById('students-tbody');
 const emptyStateEl = document.getElementById('empty-state');
 
+// Modal Edit (Rekap Guru) References
 const phoneDialog = document.getElementById('phone-dialog');
 const closePhoneDialogBtn = document.getElementById('close-phone-dialog');
 const cancelPhoneBtn = document.getElementById('cancel-phone-btn');
@@ -57,6 +95,7 @@ const radioByu = document.getElementById('provider-byu');
 const prefixTipEl = document.getElementById('prefix-tip');
 const formServerErrorEl = document.getElementById('form-server-error');
 
+// Settings Modal References
 const settingsDialog = document.getElementById('settings-dialog');
 const closeSettingsDialogBtn = document.getElementById('close-settings-dialog');
 const settingsForm = document.getElementById('settings-form');
@@ -285,6 +324,22 @@ function setupDialogEnhancements(dialog) {
 }
 
 /* ==========================================================================
+   View Switching (Form Orang Tua vs Rekap Guru)
+   ========================================================================== */
+function setActiveView(viewName) {
+  const isRekap = viewName === 'rekap';
+  parentFormView.hidden = isRekap;
+  rekapView.hidden = !isRekap;
+  tabFormBtn.setAttribute('aria-pressed', String(!isRekap));
+  tabRekapBtn.setAttribute('aria-pressed', String(isRekap));
+
+  const targetHash = isRekap ? '#rekap' : '#form';
+  if (window.location.hash !== targetHash) {
+    history.replaceState(null, '', targetHash);
+  }
+}
+
+/* ==========================================================================
    Data Management (Google Apps Script + Demo Local Fallback)
    ========================================================================== */
 function resolveGasUrl() {
@@ -297,6 +352,8 @@ function updateConnectionBadge() {
   const connected = Boolean(activeGasUrl);
   connectionBtn.dataset.connected = connected ? 'true' : 'false';
   connectionLabel.textContent = connected ? 'Terhubung Google Sheet' : 'Mode Demo Lokal';
+  formSyncBadge.dataset.ready = connected ? 'true' : 'false';
+  formSyncBadge.textContent = connected ? 'Terhubung Google Sheet' : 'Mode Demo Lokal';
 }
 
 function loadDemoStudents() {
@@ -328,10 +385,12 @@ function saveDemoRecord(nisn, patch) {
 
 async function fetchStudents({ showToastOnSuccess = false } = {}) {
   refreshBtn.disabled = true;
+  formSyncBadge.textContent = 'Memuat data...';
   try {
     if (!activeGasUrl) {
       students = loadDemoStudents();
       renderAll();
+      updateConnectionBadge();
       if (showToastOnSuccess) showToast('Data lokal dimuat (Mode Demo).', 'info');
       return;
     }
@@ -346,6 +405,7 @@ async function fetchStudents({ showToastOnSuccess = false } = {}) {
 
     students = json.data;
     renderAll();
+    updateConnectionBadge();
     if (showToastOnSuccess) showToast('Data berhasil disinkronkan dari Google Sheet.', 'success');
   } catch (err) {
     console.error(err);
@@ -353,6 +413,8 @@ async function fetchStudents({ showToastOnSuccess = false } = {}) {
       students = loadDemoStudents();
       renderAll();
     }
+    formSyncBadge.dataset.ready = 'false';
+    formSyncBadge.textContent = 'Gagal sinkron (pakai data cadangan)';
     showToast(`Gagal memuat dari Google Sheet: ${err.message}`, 'error');
   } finally {
     refreshBtn.disabled = false;
@@ -374,7 +436,7 @@ async function submitPhoneUpdate({ nisn, noHp, provider, catatan }) {
     return { status: 'ok', data: { nisn, ...patch } };
   }
 
-  // Kirim dengan text/plain agar tidak memicu CORS preflight (OPTIONS) yang ditolak GAS
+  // Kirim dengan text/plain agar bebas hambatan CORS preflight (OPTIONS) di GAS
   const res = await fetch(activeGasUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -421,43 +483,165 @@ function formatPhoneDisplay(phone) {
   return phone.replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3');
 }
 
-function updatePrefixHint(phoneValue) {
+function applyPrefixHint({ phoneValue, tipEl, simpatiRadio, byuRadio, manualFlag }) {
   const digits = normalizePhoneInput(phoneValue);
   if (digits.length < 4) {
-    prefixTipEl.hidden = true;
-    prefixTipEl.textContent = '';
+    tipEl.hidden = true;
+    tipEl.textContent = '';
     return;
   }
 
   const prefix = digits.slice(0, 4);
 
   if (BYU_PREFIXES.includes(prefix)) {
-    prefixTipEl.hidden = false;
-    prefixTipEl.dataset.tone = 'byu';
-    prefixTipEl.textContent = 'Terdeteksi awalan 0851 — umumnya kartu by.U (Telkomsel).';
-    if (!userPickedProviderManually) {
-      radioByu.checked = true;
-      syncAria(radioByu);
-      syncAria(radioSimpati);
+    tipEl.hidden = false;
+    tipEl.dataset.tone = 'byu';
+    tipEl.textContent = 'Terdeteksi awalan 0851 — umumnya kartu by.U (Telkomsel).';
+    if (!manualFlag) {
+      byuRadio.checked = true;
+      syncAria(byuRadio);
+      syncAria(simpatiRadio);
     }
   } else if (SIMPATI_PREFIXES.includes(prefix)) {
-    prefixTipEl.hidden = false;
-    prefixTipEl.dataset.tone = 'simpati';
-    prefixTipEl.textContent = `Terdeteksi awalan ${prefix} — kartu Telkomsel (Simpati).`;
-    if (!userPickedProviderManually) {
-      radioSimpati.checked = true;
-      syncAria(radioSimpati);
-      syncAria(radioByu);
+    tipEl.hidden = false;
+    tipEl.dataset.tone = 'simpati';
+    tipEl.textContent = `Terdeteksi awalan ${prefix} — kartu Telkomsel (Simpati).`;
+    if (!manualFlag) {
+      simpatiRadio.checked = true;
+      syncAria(simpatiRadio);
+      syncAria(byuRadio);
     }
   } else {
-    prefixTipEl.hidden = false;
-    prefixTipEl.dataset.tone = 'warn';
-    prefixTipEl.textContent = `Awalan ${prefix} biasanya bukan Telkomsel. Pastikan nomor yang diinput benar-benar kartu Simpati atau by.U.`;
+    tipEl.hidden = false;
+    tipEl.dataset.tone = 'warn';
+    tipEl.textContent = `Awalan ${prefix} biasanya bukan Telkomsel. Pastikan nomor yang diinput benar-benar kartu Simpati atau by.U.`;
   }
 }
 
 /* ==========================================================================
-   Rendering (Safe DOM Construction, No innerHTML with User Data)
+   Parent Form (Google Form Style) Logic
+   ========================================================================== */
+function getSelectedParentKelas() {
+  if (pfKelas6A.checked) return 'Kelas 6 A';
+  if (pfKelas6B.checked) return 'Kelas 6 B';
+  return '';
+}
+
+function updateParentKelasCounts() {
+  const c6a = students.filter((s) => s.kelas === 'Kelas 6 A').length;
+  const c6b = students.filter((s) => s.kelas === 'Kelas 6 B').length;
+  count6aHint.textContent = `${c6a} siswa`;
+  count6bHint.textContent = `${c6b} siswa`;
+}
+
+function populateParentStudentSelect(kelas, preserveNisn = '') {
+  pfStudentSelect.textContent = '';
+
+  if (!kelas) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '-- Pilih Kelas Terlebih Dahulu --';
+    pfStudentSelect.appendChild(opt);
+    pfStudentSelect.disabled = true;
+    pfStudentConfirm.hidden = true;
+    return;
+  }
+
+  const list = students
+    .filter((s) => s.kelas === kelas)
+    .slice()
+    .sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = `-- Pilih Nama Siswa ${kelas} --`;
+  pfStudentSelect.appendChild(placeholder);
+
+  for (const s of list) {
+    const opt = document.createElement('option');
+    opt.value = s.nisn;
+    const statusMark = s.noHp ? ' (Sudah diisi)' : '';
+    opt.textContent = `${s.nama}${statusMark}`;
+    pfStudentSelect.appendChild(opt);
+  }
+
+  pfStudentSelect.disabled = false;
+  if (preserveNisn && list.some((s) => s.nisn === preserveNisn)) {
+    pfStudentSelect.value = preserveNisn;
+    handleParentStudentSelected();
+  } else {
+    pfStudentSelect.value = '';
+    pfStudentConfirm.hidden = true;
+  }
+}
+
+function handleParentStudentSelected() {
+  const nisn = pfStudentSelect.value;
+  const student = students.find((s) => s.nisn === nisn);
+
+  if (!student) {
+    pfStudentConfirm.hidden = true;
+    return;
+  }
+
+  pfConfirmName.textContent = student.nama;
+  pfConfirmIbu.textContent = student.namaIbu;
+  pfConfirmNisn.textContent = student.nisn;
+  pfStudentConfirm.hidden = false;
+
+  const hasPhone = Boolean(student.noHp && student.noHp.trim());
+  pfExistingBadge.hidden = false;
+  if (hasPhone) {
+    pfExistingBadge.className = 'badge badge-byu';
+    pfExistingBadge.textContent = 'Sudah diisi';
+    pfExistingNote.hidden = false;
+    pfExistingNote.textContent = `Nomor tersimpan saat ini: ${formatPhoneDisplay(student.noHp)} (${student.provider || 'Telkomsel'}). Anda dapat memperbarui datanya di bawah ini jika ada perubahan.`;
+
+    pfPhone.value = student.noHp;
+    pfNote.value = student.catatan || '';
+    pfPickedProviderManually = Boolean(student.provider);
+    pfProviderSimpati.checked = student.provider === 'Simpati';
+    pfProviderByu.checked = student.provider === 'by.U';
+    applyPrefixHint({
+      phoneValue: student.noHp,
+      tipEl: pfPrefixTip,
+      simpatiRadio: pfProviderSimpati,
+      byuRadio: pfProviderByu,
+      manualFlag: pfPickedProviderManually,
+    });
+    pfSubmitBtn.textContent = 'Perbarui Data No. HP';
+  } else {
+    pfExistingBadge.className = 'badge badge-empty';
+    pfExistingBadge.textContent = 'Belum diisi';
+    pfExistingNote.hidden = true;
+    pfExistingNote.textContent = '';
+
+    pfPhone.value = '';
+    pfNote.value = '';
+    pfPickedProviderManually = false;
+    pfProviderSimpati.checked = false;
+    pfProviderByu.checked = false;
+    pfPrefixTip.hidden = true;
+    pfPrefixTip.textContent = '';
+    pfSubmitBtn.textContent = 'Kirim Data No. HP';
+  }
+}
+
+function resetParentFormFull() {
+  parentForm.reset();
+  pfServerError.hidden = true;
+  pfServerError.textContent = '';
+  pfPrefixTip.hidden = true;
+  pfPrefixTip.textContent = '';
+  pfPickedProviderManually = false;
+  pfSubmitBtn.textContent = 'Kirim Data No. HP';
+  populateParentStudentSelect('');
+  pfSuccessCard.hidden = true;
+  parentForm.hidden = false;
+}
+
+/* ==========================================================================
+   Rekap Guru Rendering (Safe DOM Construction)
    ========================================================================== */
 function getFilteredStudents() {
   const q = searchInput.value.trim().toLowerCase();
@@ -520,30 +704,31 @@ function renderTable() {
     const tr = document.createElement('tr');
     const hasPhone = Boolean(student.noHp && student.noHp.trim());
 
-    // Col 1: No
     const tdNo = document.createElement('td');
     tdNo.textContent = student.no;
     tr.appendChild(tdNo);
 
-    // Col 2: Nama Siswa (Row Header)
     const thName = document.createElement('th');
     thName.scope = 'row';
     thName.textContent = student.nama;
 
     const genderSub = document.createElement('span');
     genderSub.className = 'student-sub';
-    const jkLabel = student.jenisKelamin === 'L' ? 'Laki-laki' : student.jenisKelamin === 'P' ? 'Perempuan' : student.jenisKelamin;
+    const jkLabel =
+      student.jenisKelamin === 'L'
+        ? 'Laki-laki'
+        : student.jenisKelamin === 'P'
+          ? 'Perempuan'
+          : student.jenisKelamin;
     genderSub.textContent = `${jkLabel} • ${student.tempatLahir}, ${student.tanggalLahir}`;
     thName.appendChild(genderSub);
     tr.appendChild(thName);
 
-    // Col 3: Kelas
     const tdKelas = document.createElement('td');
     const kelasClass = student.kelas === 'Kelas 6 B' ? 'badge-kelas-b' : 'badge-kelas';
     tdKelas.appendChild(createBadge(student.kelas, kelasClass));
     tr.appendChild(tdKelas);
 
-    // Col 4: NISN / NIPD
     const tdIds = document.createElement('td');
     const nisnSpan = document.createElement('div');
     nisnSpan.className = 'mono-text';
@@ -554,12 +739,10 @@ function renderTable() {
     tdIds.append(nisnSpan, nipdSpan);
     tr.appendChild(tdIds);
 
-    // Col 5: Nama Ibu
     const tdIbu = document.createElement('td');
     tdIbu.textContent = student.namaIbu;
     tr.appendChild(tdIbu);
 
-    // Col 6: No HP + Provider
     const tdPhone = document.createElement('td');
     const stack = document.createElement('div');
     stack.className = 'phone-cell-stack';
@@ -591,7 +774,6 @@ function renderTable() {
     tdPhone.appendChild(stack);
     tr.appendChild(tdPhone);
 
-    // Col 7: Action Button
     const tdAction = document.createElement('td');
     const actionBtn = document.createElement('button');
     actionBtn.type = 'button';
@@ -610,10 +792,15 @@ function renderTable() {
 function renderAll() {
   renderStats();
   renderTable();
+  updateParentKelasCounts();
+  const selectedKelas = getSelectedParentKelas();
+  if (selectedKelas) {
+    populateParentStudentSelect(selectedKelas, pfStudentSelect.value);
+  }
 }
 
 /* ==========================================================================
-   Modal Flows
+   Modal Flows (Rekap Guru)
    ========================================================================== */
 function openPhoneDialog(student) {
   phoneForm.reset();
@@ -621,7 +808,7 @@ function openPhoneDialog(student) {
   formServerErrorEl.textContent = '';
   prefixTipEl.hidden = true;
   prefixTipEl.textContent = '';
-  userPickedProviderManually = Boolean(student.provider);
+  modalPickedProviderManually = Boolean(student.provider);
 
   modalStudentName.textContent = student.nama;
   modalStudentKelas.textContent = student.kelas;
@@ -641,7 +828,13 @@ function openPhoneDialog(student) {
   }
 
   if (student.noHp) {
-    updatePrefixHint(student.noHp);
+    applyPrefixHint({
+      phoneValue: student.noHp,
+      tipEl: prefixTipEl,
+      simpatiRadio: radioSimpati,
+      byuRadio: radioByu,
+      manualFlag: modalPickedProviderManually,
+    });
   }
 
   savePhoneBtn.disabled = false;
@@ -736,10 +929,126 @@ function showToast(message, tone = 'info') {
 }
 
 /* ==========================================================================
+   Shared Form Validation Helper
+   ========================================================================== */
+function validateFormAndFocusFirst(formEl) {
+  if (formEl.checkValidity()) return true;
+  const firstInvalid = formEl.querySelector(':invalid');
+  formEl.querySelectorAll('input, select, textarea').forEach((el) => {
+    if (!el.validity.valid) {
+      el.dispatchEvent(new Event('invalid', { cancelable: true }));
+      if (!supportsUserInvalid) el.classList.add('user-invalid-fallback');
+    }
+  });
+  if (firstInvalid) firstInvalid.focus();
+  return false;
+}
+
+/* ==========================================================================
    Event Listeners & Boot
    ========================================================================== */
 function bindEvents() {
-  // Prevent filter form reload
+  // View Switcher
+  tabFormBtn.addEventListener('click', () => setActiveView('form'));
+  tabRekapBtn.addEventListener('click', () => setActiveView('rekap'));
+
+  // Parent Form Events
+  const onKelasChange = () => {
+    populateParentStudentSelect(getSelectedParentKelas());
+    syncAria(pfKelas6A);
+    syncAria(pfKelas6B);
+  };
+  pfKelas6A.addEventListener('change', onKelasChange);
+  pfKelas6B.addEventListener('change', onKelasChange);
+  pfStudentSelect.addEventListener('change', handleParentStudentSelected);
+
+  pfPhone.addEventListener('input', () => {
+    pfPhone.setCustomValidity('');
+    applyPrefixHint({
+      phoneValue: pfPhone.value,
+      tipEl: pfPrefixTip,
+      simpatiRadio: pfProviderSimpati,
+      byuRadio: pfProviderByu,
+      manualFlag: pfPickedProviderManually,
+    });
+  });
+
+  pfPhone.addEventListener('blur', () => {
+    const normalized = normalizePhoneInput(pfPhone.value);
+    if (normalized) {
+      pfPhone.value = normalized;
+      applyPrefixHint({
+        phoneValue: normalized,
+        tipEl: pfPrefixTip,
+        simpatiRadio: pfProviderSimpati,
+        byuRadio: pfProviderByu,
+        manualFlag: pfPickedProviderManually,
+      });
+    }
+  });
+
+  pfProviderSimpati.addEventListener('change', () => {
+    pfPickedProviderManually = true;
+  });
+  pfProviderByu.addEventListener('change', () => {
+    pfPickedProviderManually = true;
+  });
+
+  pfResetBtn.addEventListener('click', () => {
+    resetParentFormFull();
+    pfKelas6A.focus();
+  });
+
+  pfInputAnotherBtn.addEventListener('click', () => {
+    resetParentFormFull();
+    pfKelas6A.focus();
+  });
+
+  parentForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    pfServerError.hidden = true;
+    pfServerError.textContent = '';
+
+    pfPhone.value = normalizePhoneInput(pfPhone.value);
+
+    if (!validateFormAndFocusFirst(parentForm)) return;
+
+    const formData = new FormData(parentForm);
+    const payload = {
+      nisn: String(formData.get('nisn') || '').trim(),
+      noHp: String(formData.get('noHp') || '').trim(),
+      provider: String(formData.get('provider') || '').trim(),
+      catatan: String(formData.get('catatan') || '').trim(),
+    };
+
+    const student = students.find((s) => s.nisn === payload.nisn);
+
+    pfSubmitBtn.disabled = true;
+    const originalLabel = pfSubmitBtn.textContent;
+    pfSubmitBtn.textContent = 'Mengirim data...';
+
+    try {
+      await submitPhoneUpdate(payload);
+
+      receiptName.textContent = student ? student.nama : '-';
+      receiptKelas.textContent = student ? student.kelas : '-';
+      receiptPhone.textContent = formatPhoneDisplay(payload.noHp);
+      receiptProvider.textContent = payload.provider;
+
+      parentForm.hidden = true;
+      pfSuccessCard.hidden = false;
+      pfSuccessCard.focus();
+      showToast('Data No. HP berhasil dikirim!', 'success');
+    } catch (err) {
+      pfServerError.textContent = err.message || 'Gagal mengirim data. Silakan coba lagi.';
+      pfServerError.hidden = false;
+    } finally {
+      pfSubmitBtn.disabled = false;
+      pfSubmitBtn.textContent = originalLabel;
+    }
+  });
+
+  // Rekap Guru Filter Events
   filterForm.addEventListener('submit', (e) => e.preventDefault());
   searchInput.addEventListener('input', renderTable);
   filterKelas.addEventListener('change', renderTable);
@@ -760,28 +1069,39 @@ function bindEvents() {
   cancelPhoneBtn.addEventListener('click', () => closeTopLayer(phoneDialog));
   closeSettingsDialogBtn.addEventListener('click', () => closeTopLayer(settingsDialog));
 
-  // Phone input smart cleanup + prefix detection
+  // Modal Phone Input Events
   inputPhone.addEventListener('input', () => {
     inputPhone.setCustomValidity('');
-    updatePrefixHint(inputPhone.value);
+    applyPrefixHint({
+      phoneValue: inputPhone.value,
+      tipEl: prefixTipEl,
+      simpatiRadio: radioSimpati,
+      byuRadio: radioByu,
+      manualFlag: modalPickedProviderManually,
+    });
   });
 
   inputPhone.addEventListener('blur', () => {
     const normalized = normalizePhoneInput(inputPhone.value);
     if (normalized) {
       inputPhone.value = normalized;
-      updatePrefixHint(normalized);
+      applyPrefixHint({
+        phoneValue: normalized,
+        tipEl: prefixTipEl,
+        simpatiRadio: radioSimpati,
+        byuRadio: radioByu,
+        manualFlag: modalPickedProviderManually,
+      });
     }
   });
 
   radioSimpati.addEventListener('change', () => {
-    userPickedProviderManually = true;
+    modalPickedProviderManually = true;
   });
   radioByu.addEventListener('change', () => {
-    userPickedProviderManually = true;
+    modalPickedProviderManually = true;
   });
 
-  // Phone form submit
   phoneForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     formServerErrorEl.hidden = true;
@@ -789,17 +1109,7 @@ function bindEvents() {
 
     inputPhone.value = normalizePhoneInput(inputPhone.value);
 
-    if (!phoneForm.checkValidity()) {
-      const firstInvalid = phoneForm.querySelector(':invalid');
-      phoneForm.querySelectorAll('input, select, textarea').forEach((el) => {
-        if (!el.validity.valid) {
-          el.dispatchEvent(new Event('invalid', { cancelable: true }));
-          if (!supportsUserInvalid) el.classList.add('user-invalid-fallback');
-        }
-      });
-      if (firstInvalid) firstInvalid.focus();
-      return;
-    }
+    if (!validateFormAndFocusFirst(phoneForm)) return;
 
     const formData = new FormData(phoneForm);
     const payload = {
@@ -831,7 +1141,7 @@ function bindEvents() {
     }
   });
 
-  // Settings form submit
+  // Settings Modal Events
   settingsForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!settingsForm.checkValidity()) {
@@ -870,6 +1180,9 @@ function init() {
   setupDialogEnhancements(settingsDialog);
   initAriaValidationSync();
   bindEvents();
+
+  // Default buka Form Orang Tua, kecuali URL berakhiran #rekap
+  setActiveView(window.location.hash === '#rekap' ? 'rekap' : 'form');
 
   fetchStudents();
 }
